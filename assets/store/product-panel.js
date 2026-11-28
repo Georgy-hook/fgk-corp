@@ -1,6 +1,8 @@
 import { localizedUrl } from '../i18n.js';
 import { productCopy } from '../product-copy.js';
 import { createStudio } from '../catalog-scene.js';
+import { mountAR } from '../ar/entry.js';
+import { entryRoute } from '../ar/targets.js';
 import { asset } from './catalog-data.js';
 import { byId, element, link } from './dom.js';
 import { t } from './messages.js';
@@ -17,7 +19,11 @@ function showSpecifications(p) {
     .filter(({ file }) => asset(p, file))
     .map(({ file, label }) => link(label || t('stl'), asset(p, file), true));
   const exhibit = asset(p, p.exhibit);
-  if (exhibit) links.push(link(t('fullExhibit'), localizedUrl(exhibit)));
+  if (exhibit) {
+    const anchor = link(t('fullExhibit'), localizedUrl(exhibit));
+    anchor.dataset.exhibit = '';
+    links.push(anchor);
+  }
   byId('resources').replaceChildren(...links);
   byId('passport').hidden = !links.length && !p.details.length;
 }
@@ -29,6 +35,8 @@ export function createProductPanel() {
   const remembered = new Map();
   const palette = byId('color-options');
   const studio = createStudio({ onColor: (hex) => choose(hex, false) });
+  const ar = mountAR({ triggers: [byId('ar-entry'), byId('scene-ar')], openWeb: studio.openWeb });
+  let arrival = entryRoute();
 
   function notifyOrder() {
     if (!source) return;
@@ -48,6 +56,13 @@ export function createProductPanel() {
     byId('color-reading').textContent = selected?.name || '';
     for (const button of palette.children)
       button.setAttribute('aria-pressed', String(button.dataset.hex === selected?.hex));
+    ar.update(display, selected, !byId('open-viewer').hidden);
+    const exhibit = byId('resources').querySelector('[data-exhibit]');
+    if (exhibit && selected) {
+      const url = new URL(exhibit.href);
+      url.searchParams.set('paint', selected.hex.slice(1).toLowerCase());
+      exhibit.href = url.href;
+    }
   }
   function choose(hex, forward = true) {
     if (typeof hex !== 'string') return;
@@ -99,14 +114,19 @@ export function createProductPanel() {
       studio.setProduct(source, display);
       renderPalette();
       labelPalette();
+      const route = arrival && (!arrival.model || arrival.model === source.slug) ? arrival : null;
+      arrival = null;
       selected =
-        display.colors.find(({ hex }) => hex === remembered.get(source.slug)) || display.colors[0];
+        display.colors.find(({ hex }) => hex.toLowerCase() === route?.hex) ||
+        display.colors.find(({ hex }) => hex === remembered.get(source.slug)) ||
+        display.colors[0];
       if (selected) choose(selected.hex);
       else {
         highlight();
         studio.sendColor(null);
         notifyOrder();
       }
+      if (route?.mode) ar.open(route.mode);
     },
     refreshLanguage() {
       if (!source) return;

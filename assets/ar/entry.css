@@ -1,0 +1,233 @@
+.ar-trigger,
+#ar-dialog {
+  --ar-ink: var(--ink, var(--color-ink));
+  --ar-line: var(--line, var(--color-rule));
+  --ar-accent: var(--accent, var(--color-accent));
+  --ar-muted: var(--muted, var(--color-muted));
+}
+button.ar-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--ar-line);
+  border-radius: 5px;
+  color: var(--ar-ink);
+  background: white;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.ar-trigger::before {
+  content: 'AR';
+  padding: 0.12em 0.23em;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  color: var(--ar-accent);
+  font:
+    700 0.75rem/1 system-ui,
+    sans-serif;
+}
+button.ar-trigger:hover {
+  border-color: var(--ar-accent);
+}
+.ar-short span,
+.inspection-layout .ar-trigger span {
+  display: none;
+}
+.exhibit-finishes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
+  margin-top: 0.8rem;
+}
+.exhibit-finishes .paint-picker {
+  width: auto;
+  margin: 0;
+}
+.inspection-layout .exhibit-finishes {
+  grid-column: 2;
+  flex-wrap: nowrap;
+  margin: 0;
+  padding-inline: clamp(12px, 3vw, 24px);
+  border-top: 1px solid var(--color-rule);
+  background: var(--color-paper);
+}
+.inspection-layout .exhibit-finishes .paint-picker {
+  flex: 1;
+  padding-inline: 0;
+  border: 0;
+}
+@media (max-width: 44rem) {
+  .exhibit-finishes {
+    justify-content: flex-start;
+  }
+}
+#ar-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(28rem, calc(100% - 24px));
+  max-width: none;
+  max-height: calc(100% - 24px);
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  padding: clamp(16px, 4vw, 28px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--ar-line);
+  border-radius: 12px;
+  background: white;
+  color: var(--ar-ink);
+  font: inherit;
+}
+#ar-dialog:not([open]) {
+  display: none;
+}
+#ar-dialog::backdrop {
+  background: rgb(17 29 40 / 52%);
+}
+/* A browser without showModal still isolates the sheet from the rest of the page. */
+.ar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  background: rgb(17 29 40 / 52%);
+}
+.ar-overlay #ar-dialog {
+  position: relative;
+}
+.ar-heading,
+.ar-object {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.7rem;
+}
+.ar-heading {
+  flex-wrap: nowrap;
+  justify-content: space-between;
+}
+#ar-title {
+  margin: 0;
+  font-size: clamp(1.4rem, 4.5vw, 1.75rem);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+#ar-dialog [data-ar-close] {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  font:
+    400 1.6rem/1 system-ui,
+    sans-serif;
+}
+#ar-dialog p {
+  margin: 0.55rem 0 0.8rem;
+  line-height: 1.45;
+}
+.ar-object,
+.ar-original {
+  font-size: 0.9rem;
+  color: var(--ar-muted);
+}
+[data-ar-finish]::before {
+  content: '';
+  display: inline-block;
+  vertical-align: -0.05em;
+  width: 0.85em;
+  height: 0.85em;
+  border: 1px solid #68747d;
+  border-radius: 50%;
+  background: var(--paint);
+  margin-inline-end: 0.3em;
+}
+#ar-dialog .ar-action,
+.ar-apple,
+#ar-dialog [data-ar-copy] {
+  display: grid;
+  align-items: center;
+  min-height: 44px;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid var(--ar-line);
+  border-radius: 5px;
+  background: white;
+  color: var(--ar-ink);
+  text-decoration: none;
+  font: inherit;
+  font-weight: 600;
+}
+#ar-dialog .ar-action,
+.ar-apple {
+  width: 100%;
+  text-align: center;
+  margin-top: 0.45rem;
+}
+#ar-dialog #ar-scene-viewer,
+.ar-apple {
+  border-color: var(--ar-accent);
+  color: var(--ar-accent);
+}
+.ar-apple {
+  position: relative;
+  padding-inline: 3.4rem 2rem;
+}
+#ar-quick-look {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+#ar-quick-look img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding-right: calc(100% - 3.2rem);
+  object-fit: contain;
+}
+/* The entire visible Apple action hits its sole image. Never put text/SVG in the AR anchor. */
+.ar-apple > span {
+  position: relative;
+  pointer-events: none;
+}
+.ar-handoff {
+  margin-top: 1rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--ar-line);
+}
+.ar-handoff label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.ar-handoff > div {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.35rem;
+}
+#ar-url {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid var(--ar-line);
+  border-radius: 4px;
+  padding: 0.4rem;
+  color: var(--ar-muted);
+  font: inherit;
+}
+#ar-dialog [data-ar-status] {
+  margin-bottom: 0;
+  color: var(--ar-muted);
+  font-size: 0.9rem;
+}
+#ar-dialog [data-ar-status]:empty {
+  margin: 0;
+}

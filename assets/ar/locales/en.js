@@ -1,0 +1,21 @@
+export default {
+  place: 'On your table',
+  options: 'Viewing options',
+  close: 'Close',
+  noAsset: 'There is no AR file for this version of the model.',
+  failed: 'Scene Viewer didn’t open. Try browser 3D or send the link to a compatible phone.',
+  secure: 'Native AR requires the secure (HTTPS) version of this page.',
+  placement: 'Open the viewer and point the camera at a clear, level surface.',
+  bothPhones:
+    'Open the link in Safari on a compatible iPhone or iPad, or in Chrome on an Android device with Google Play Services for AR.',
+  androidPhone: 'Open the link in Chrome on an Android device with Google Play Services for AR.',
+  applePhone: 'Open the link in Safari on an iPhone or iPad that supports AR.',
+  original: 'AR shows the original finish stored in the file.',
+  quickLook: 'Open in Quick Look',
+  sceneViewer: 'Open in Scene Viewer',
+  web: 'View in browser 3D',
+  link: 'Model link',
+  copy: 'Copy link',
+  copied: 'Link copied.',
+  manualCopy: 'The link is selected. Use your device’s Copy command.',
+};

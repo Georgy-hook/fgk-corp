@@ -5,7 +5,7 @@ export function exhibitFinish(T, parts, owner, dirty) {
     if (['Plinth', 'GearFront', 'BogiePort', 'BogieStarboard'].includes(id)) continue;
     for (const mesh of part.surfaces) {
       const material = mesh.material;
-      if (!material.color || !/^#[d-f][0-9a-f]{5}$/i.test(material.name)) continue;
+      if (!material.color || material.userData.buranPaintable !== true) continue;
       if (!copies.has(material)) {
         const copy = material.clone();
         owner.materials.add(copy);

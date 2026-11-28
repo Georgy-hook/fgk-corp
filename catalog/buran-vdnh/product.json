@@ -6,6 +6,13 @@
   "viewer": "index.html?embed=1",
   "exhibit": "index.html",
   "usdz": "files/Buran.usdz",
+  "ar": {
+    "variants": {
+      "#edece7": { "glb": "ar/museum.glb", "usdz": "ar/museum.usdz" },
+      "#c8a578": { "glb": "ar/sand.glb", "usdz": "ar/sand.usdz" },
+      "#6c8190": { "glb": "ar/grey.glb", "usdz": "ar/grey.usdz" }
+    }
+  },
   "stl": [
     { "file": "files/Buran-STL.zip", "label": "Комплект STL" }
   ],

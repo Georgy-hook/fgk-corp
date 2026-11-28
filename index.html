@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="assets/orders.css" />
     <link rel="stylesheet" href="assets/language-picker.css" />
     <link rel="stylesheet" href="assets/store/feedback.css" />
+    <link rel="stylesheet" href="assets/ar/entry.css" />
     <script type="module" src="assets/orders.js"></script>
     <script type="module" src="assets/store.js"></script>
   </head>
@@ -96,6 +97,9 @@
             <div id="scene-block" hidden>
               <div class="scene-heading">
                 <strong id="scene-title">Интерактивная модель</strong>
+                <button type="button" id="scene-ar" class="ar-trigger ar-short" data-ar-open hidden>
+                  <span></span>
+                </button>
                 <div id="scene-language"></div>
                 <button id="close-viewer" type="button">К ракурсам</button>
               </div>
@@ -136,17 +140,12 @@
                 data-i18n-aria-label="chooseFinish"
               ></div>
             </div>
+            <button type="button" id="ar-entry" class="ar-trigger" data-ar-open hidden>
+              <span></span>
+            </button>
             <a class="button button-accent" id="order-selected" href="#order" data-i18n="request"
               >Оставить заявку</a
             >
-            <div id="ar-entry" class="ar-entry" hidden>
-              <a id="ar-link" rel="ar" aria-describedby="ar-finish"
-                ><img alt="" width="60" height="44"
-              /></a>
-              <span
-                ><span data-i18n="inSpace">В своём пространстве</span><small id="ar-finish"></small
-              ></span>
-            </div>
           </div>
         </div>
         <div class="passport" id="passport">

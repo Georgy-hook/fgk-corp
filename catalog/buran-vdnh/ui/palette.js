@@ -1,28 +1,62 @@
-import { getLocale } from '../../../assets/i18n.js';
-import { byId } from './copy.js';
+import { mountAR } from '../../../assets/ar/entry.js';
+import { entryRoute } from '../../../assets/ar/targets.js';
+import { productCopy } from '../../../assets/product-copy.js';
+import { asset } from '../../../assets/store/catalog-data.js';
+import { byId, t } from './copy.js';
 
 const valid = (hex) => typeof hex === 'string' && /^#[0-9a-f]{6}$/i.test(hex);
 
 export function mountPalette(scene, { embedded }) {
   const menu = byId('paint');
   const toggle = byId('open-model');
-  let color = '#edece7';
+  const arrival = embedded ? null : entryRoute();
+  let color = arrival?.hex || '#edece7';
   let metadata;
+  let display;
+  // In an embedded exhibit the storefront owns the AR sheet, outside this frame.
+  const ar = embedded
+    ? null
+    : mountAR({
+        triggers: [byId('ar-entry')],
+        openWeb() {
+          if (scene.current()) byId('model').focus();
+          else if (!toggle.hasAttribute('aria-busy')) {
+            toggle.scrollIntoView({ block: 'center' });
+            toggle.click();
+          }
+        },
+      });
 
+  function refreshAR() {
+    if (display)
+      ar?.update(
+        display,
+        display.colors.find(({ hex }) => hex.toLowerCase() === color),
+        true,
+      );
+  }
   function refresh() {
-    const names = metadata?.i18n?.[getLocale()]?.colors;
-    for (const option of menu.options) {
-      option.textContent = names?.[option.dataset.name] || option.dataset.name;
-    }
+    if (!metadata) return;
+    display = productCopy(metadata);
+    if (!display.name) display.name = t('modelName');
+    for (const option of menu.options)
+      option.textContent = display.colors.find(
+        ({ hex }) => hex.toLowerCase() === option.value,
+      )?.name;
+    refreshAR();
   }
   function apply(hex) {
     if (!valid(hex)) return;
-    color = hex.toLowerCase();
-    if (Array.from(menu.options).some((option) => option.value === color)) menu.value = color;
+    const next = hex.toLowerCase();
+    if (menu.length && !Array.from(menu.options).some((option) => option.value === next)) return;
+    color = next;
+    menu.value = color;
     scene.current()?.setPaint(color);
+    refreshAR();
   }
   function updateVisibility() {
-    byId('paint-picker').hidden = !menu.length || toggle.getAttribute('aria-expanded') !== 'true';
+    byId('paint-picker').hidden =
+      !menu.length || (embedded && toggle.getAttribute('aria-expanded') !== 'true');
   }
   if (embedded) {
     window.addEventListener('message', (event) => {
@@ -50,22 +84,29 @@ export function mountPalette(scene, { embedded }) {
     updateVisibility();
   });
 
+  function setup(product) {
+    metadata = { ...product, slug: 'buran-vdnh', base: new URL('../', import.meta.url) };
+    for (const { name, hex } of product?.colors || []) {
+      if (valid(hex)) menu.add(new Option(name, hex.toLowerCase()));
+    }
+    if (menu.length && !Array.from(menu.options).some((option) => option.value === color)) {
+      color = menu.options[0].value;
+    }
+    if (product) {
+      const workshop = byId('usdz-download');
+      const url = asset(metadata, product.usdz);
+      workshop.hidden = !url;
+      if (url) workshop.href = url;
+      else workshop.removeAttribute('href');
+    }
+    refresh();
+    apply(color);
+    updateVisibility();
+    if (arrival?.mode) ar.open(arrival.mode);
+  }
   fetch('product.json')
     .then((response) => (response.ok ? response.json() : null))
-    .then((product) => {
-      metadata = product;
-      for (const { name, hex } of product?.colors || []) {
-        if (!valid(hex)) continue;
-        const option = new Option(name, hex.toLowerCase());
-        option.dataset.name = name;
-        menu.add(option);
-      }
-      refresh();
-      apply(color);
-      updateVisibility();
-    })
-    .catch(() => {
-      /* The exhibit works without optional paint metadata. */
-    });
+    .catch(() => null)
+    .then(setup);
   return { refresh };
 }

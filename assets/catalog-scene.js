@@ -73,6 +73,10 @@ export function createStudio({ onColor }) {
     }
   });
   return {
+    openWeb() {
+      if (block.hidden) start();
+      else done.focus({ preventScroll: true });
+    },
     setProduct(canonical, translated) {
       close();
       product = canonical;

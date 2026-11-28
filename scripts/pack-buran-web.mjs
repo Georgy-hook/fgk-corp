@@ -1,31 +1,32 @@
 // Build-time only. No external decoder or npm dependency on the site.
-// From the repository root (Node 22+):
+// From the repository root (FreeCAD 1.1 Python 3.11+, Node 22+):
 //   T=$(mktemp -d); npm install --prefix "$T" --ignore-scripts meshoptimizer@1.0.1
 //   git show 23c7cd0381960e90a94ec358c798ad06cafefc67:catalog/buran-vdnh/assets/buran.glb.gz > "$T/source.gz"
-//   node scripts/pack-buran-web.mjs "$T/source.gz" "$T/web.glb.gz" "$T/node_modules/meshoptimizer"
-// Once those two inputs exist, the conversion runs completely offline.
+//   "$FREECAD_PYTHON" scripts/buran-surface/master.py catalog/buran-vdnh/files/Buran-VDNH.FCStd "$T/source.gz" "$T/semantic.glb"
+//   node scripts/pack-buran-web.mjs "$T/semantic.glb" "$T/web.glb.gz" "$T/node_modules/meshoptimizer"
+// Use the interpreter with FreeCAD/Part/MeshPart on PYTHONPATH. The saved
+// native geometry, its palette and the pinned historical scene suffice offline.
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { gzipSync } from 'node:zlib';
 
 const [source, destination, tools] = process.argv.slice(2);
-assert(source && destination && tools, 'Expected: source.glb.gz output.glb.gz meshoptimizer-directory');
+assert(source && destination && tools, 'Expected: semantic.glb output.glb.gz meshoptimizer-directory');
 assert.equal(JSON.parse(readFileSync(resolve(tools, 'package.json'))).version, '1.0.1');
 const { MeshoptSimplifier: simplifier } = await import(pathToFileURL(resolve(tools, 'meshopt_simplifier.js')));
 const { MeshoptEncoder: encoder } = await import(pathToFileURL(resolve(tools, 'meshopt_encoder.js')));
 await simplifier.ready;
 await encoder.ready;
-assert(statSync(source).size <= 26_000_000);
-const raw = gunzipSync(readFileSync(source), { maxOutputLength: 68_000_000 });
-// Deliberately not a general glTF parser. Reject a changed scene, buffer layout,
-// material, pivot etc. rather than quietly stripping an unsupported feature.
-assert.equal(createHash('sha256').update(raw).digest('hex'),
-  'd94f498e6d56b1a9455e478d56ec3d875bde779e09dcba77cbbca877f4b3fcf6');
+assert(statSync(source).size <= 68_000_000);
+const raw = readFileSync(source);
+assert.equal(raw.readUInt32LE(0), 0x46546c67);
+assert.equal(raw.readUInt32LE(8), raw.length);
 const jsonEnd = 20 + raw.readUInt32LE(12);
 const original = JSON.parse(raw.subarray(20, jsonEnd));
+assert.equal(original.asset.generator, 'Buran / trimmed CAD finishes v1');
+assert.equal(original.nodes.length, 18);
 const data = raw.byteOffset + jsonEnd + 8;
 const out = { ...original, nodes: [], meshes: [], materials: [], bufferViews: [], accessors: [] };
 out.extensionsUsed = ['KHR_mesh_quantization'];
@@ -54,39 +55,20 @@ function glbChunk(buffer, type, padding) {
 
 function unpack(p) {
   const pos = original.accessors[p.attributes.POSITION];
+  const normal = original.accessors[p.attributes.NORMAL];
   const idx = original.accessors[p.indices];
+  assert.equal(pos.bufferView, normal.bufferView);
+  assert.equal(pos.componentType, 5126);
+  assert.equal(normal.byteOffset, 12);
+  assert.equal(original.bufferViews[pos.bufferView].byteStride, 24);
+  assert([5123, 5125].includes(idx.componentType));
+  assert.equal(typeof p.extras.buranPaintable, 'boolean');
   const offset = acc => data + original.bufferViews[acc.bufferView].byteOffset;
   const attributes = new Float32Array(raw.buffer, offset(pos), pos.count * 6);
   const Index = idx.componentType === 5123 ? Uint16Array : Uint32Array;
   const indices = Uint32Array.from(new Index(raw.buffer, offset(idx), idx.count));
   const material = original.materials[p.material];
-  return { pos, attributes, indices, material };
-}
-
-// Match the *old viewer's* support sampling, including traversal order and
-// first-wins ties, before changing the vertex stream. All 18 transforms are identity.
-const axes = [];
-for (let a = 0; a < 8; ++a) {
-  for (const h of [-1, 0, 1]) axes.push([Math.cos(a * Math.PI / 4), h, Math.sin(a * Math.PI / 4)]);
-}
-axes.push([0, 1, 0], [0, -1, 0]);
-function supportPoints(pieces) {
-  const best = axes.map(() => -Infinity);
-  const points = [];
-  for (const { attributes: v, pos } of pieces) {
-    const step = Math.max(1, Math.ceil(pos.count / 5000));
-    for (let i = 0; i < pos.count; i += step) {
-      const [x, y, z] = v.subarray(6 * i, 6 * i + 3);
-      axes.forEach(([u, h, w], a) => {
-        const dot = x * u + y * h + z * w;
-        if (dot > best[a]) {
-          best[a] = dot;
-          points[a] = [x, y, z];
-        }
-      });
-    }
-  }
-  return points;
+  return { pos, attributes, indices, material, paintable: p.extras.buranPaintable };
 }
 
 function keyOf(v, offset) {
@@ -135,7 +117,7 @@ function materialIndex(material) {
 
 // All colours in input baseColorFactor and output COLOR_0 are linear, not
 // display sRGB. White material × vertex colour preserves the original shell
-// tint multiplication. Keep the existing name-based paint predicate working.
+// tint multiplication. Mark the batched material with its explicit coating role.
 const grid = 0.0000024; // metres; one common lattice means no cracks across parts.
 function assemble(group, origin) {
   const mixed = group.some(p => p.material.name !== group[0].material.name);
@@ -144,6 +126,7 @@ function assemble(group, origin) {
     mat = { name: group[0].paintable ? '#ffffff' : 'Fixed finish',
       pbrMetallicRoughness: { ...mat.pbrMetallicRoughness, baseColorFactor: [1, 1, 1, 1] } };
   }
+  mat = { ...mat, extras: { buranPaintable: group[0].paintable } };
   const count = group.reduce((n, p) => n + p.count, 0);
   const positions = new Uint16Array(count * 4);
   // Normalized SHORT is read directly by WebGL: 16-bit unit components, with
@@ -191,11 +174,13 @@ const frames = [];
 for (const node of original.nodes) {
   const mesh = original.meshes[node.mesh];
   const pieces = mesh.primitives.map(unpack);
+  assert(!node.rotation && !node.scale && !node.matrix && !node.translation);
+  assert.equal(node.extras.buranSupportPoints.length, 26);
   // Leave the original named/world pivot untransformed. Only its mesh child
   // decodes quantized positions. Uniform scale keeps normals and hinges rigid.
   const origin = [0, 1, 2].map(k => Math.round(Math.min(...pieces.map(p => p.pos.min[k])) / grid));
   out.nodes.push({ name: node.name, children: [original.nodes.length + frames.length],
-    extras: { buranSupportPoints: supportPoints(pieces) } });
+    extras: node.extras });
   frames.push({ mesh: node.mesh, translation: origin.map(v => v * grid), scale: Array(3).fill(65535 * grid) });
   const owners = new Map();
   const seams = new Set();
@@ -208,9 +193,8 @@ for (const node of original.nodes) {
   }
   owners.clear();
   const groups = new Map();
-  const fixed = ['Plinth', 'GearFront', 'BogiePort', 'BogieStarboard'].includes(node.name);
   for (const p of pieces) {
-    const paintable = !fixed && /^#[d-f][0-9a-f]{5}$/i.test(p.material.name);
+    const { paintable } = p;
     const { metallicFactor, roughnessFactor } = p.material.pbrMetallicRoughness;
     const key = `${paintable}:${metallicFactor}:${roughnessFactor}`;
     if (!groups.has(key)) groups.set(key, []);

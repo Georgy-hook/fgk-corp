@@ -126,6 +126,36 @@ def check_translations(product, slug):
                     f"{where}.details entries must contain text")
 
 
+def check_ar(product, folder):
+    if "ar" not in product:
+        return
+    ar = product["ar"]
+    variants = ar.get("variants") if isinstance(ar, dict) else None
+    paints = {c["hex"].lower() for c in product.get("colors", [])}
+    require(isinstance(variants, dict) and variants, f"{folder}: missing native AR variants")
+    for hex_color, files in variants.items():
+        require(hex_color in paints and isinstance(files, dict) and files, f"{folder}: invalid AR paint {hex_color}")
+        for kind, name in files.items():
+            require(kind in {"glb", "usdz"}, f"{folder}: unknown native AR format {kind}")
+            asset(folder, name, {f".{kind}"})
+            path = folder / name
+            if kind == "glb":
+                require(path.stat().st_size <= 15_000_000, f"{name}: exceeds Android Scene Viewer limit")
+                with path.open("rb") as model:
+                    model.seek(12)
+                    size, = struct.unpack("<I", model.read(4))
+                    model.seek(20)
+                    scene = json.loads(model.read(size))
+                require(not scene.get("extensionsRequired"), f"{name}: use portable native geometry")
+                require(all("COLOR_0" not in p["attributes"] for m in scene["meshes"] for p in m["primitives"]),
+                        f"{name}: Android Scene Viewer does not support vertex colors")
+            else:
+                with ZipFile(path) as package:
+                    layers = package.infolist()
+                    require(layers and layers[0].filename.lower().endswith((".usd", ".usdc", ".usda")),
+                            f"{name}: USDZ must start with a USD stage")
+
+
 def check_product(slug, folder):
     product = read_json(folder / "product.json")
     for field in ("name", "category", "description"):
@@ -148,6 +178,7 @@ def check_product(slug, folder):
     for field, ext in (("glb", ".glb"), ("usdz", ".usdz"), ("viewer", ".html"), ("exhibit", ".html")):
         if product.get(field):
             asset(folder, product[field], {ext}, allow_query=field == "viewer")
+    check_ar(product, folder)
     direct_stl = any(entry["file"].lower().endswith(".stl") for entry in downloads)
     require(product.get("viewer") or product.get("glb") or direct_stl, f"{slug}: ZIP needs a GLB preview")
     return {**product, "slug": slug}

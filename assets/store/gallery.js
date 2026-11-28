@@ -47,23 +47,6 @@ export function createGallery(onChoose) {
       link.lastElementChild.textContent = caption(photos[i], i);
       link.setAttribute('aria-current', String(!inspecting && i === selected));
     });
-    configureAR();
-  }
-
-  function configureAR() {
-    const link = byId('ar-link');
-    const usdz = asset(product, product.usdz);
-    const supported = Boolean(usdz && link.relList.supports?.('ar'));
-    byId('ar-entry').hidden = !supported;
-    if (!supported) {
-      link.removeAttribute('href');
-      return;
-    }
-    link.href = usdz;
-    link.firstElementChild.src =
-      photos[0]?.url || new URL('../icons/box.svg', import.meta.url).href;
-    link.setAttribute('aria-label', t('arLabel', { name: product.name }));
-    byId('ar-finish').textContent = t(product.slug === 'buran-vdnh' ? 'museumAR' : 'originalAR');
   }
 
   strip.addEventListener('click', (event) => {

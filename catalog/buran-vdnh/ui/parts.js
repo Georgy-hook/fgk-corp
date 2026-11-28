@@ -16,19 +16,6 @@ const groupKeys = {
   'Шасси и стенд': 'groupStand',
 };
 
-function enableAR(path) {
-  if (path !== 'files/Buran.usdz') return;
-  const ar = byId('quick-look');
-  if (ar.relList.supports?.('ar')) {
-    ar.href = path;
-    byId('ar-option').hidden = false;
-  } else {
-    const download = byId('usdz-download');
-    download.href = path;
-    download.hidden = false;
-  }
-}
-
 export function mountCatalogue() {
   const parts = new Map();
   const groups = new Map();
@@ -60,7 +47,6 @@ export function mountCatalogue() {
       groups.get(key).append(option);
     }
     refresh();
-    if (data === window.BURAN_CATALOG) enableAR(data.quickLook);
   }
 
   function show(id, isolated) {

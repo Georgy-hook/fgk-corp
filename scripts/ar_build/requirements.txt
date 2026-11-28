@@ -1,0 +1,6 @@
+# Offline build dependencies only. None of these are downloaded by the viewer.
+numpy==2.5.5
+scipy==1.18.1
+Pillow==13.0.0
+xatlas==0.0.11
+libigl==2.6.3

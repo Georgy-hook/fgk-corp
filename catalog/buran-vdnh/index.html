@@ -15,6 +15,7 @@
     <script defer src="assets/catalog.js"></script>
     <link rel="stylesheet" href="embed.css" />
     <link rel="stylesheet" href="../../assets/language-picker.css" />
+    <link rel="stylesheet" href="../../assets/ar/entry.css" />
     <script type="module" src="exhibit.js"></script>
   </head>
   <body id="top">
@@ -138,10 +139,19 @@
             </button>
           </div>
           <p id="scene-error" class="scene-error" role="status" hidden></p>
-          <label id="paint-picker" class="part-picker paint-picker" hidden>
-            <span data-i18n="paint">Окрас</span>
-            <select data-i18n-aria-label="paintLabel" id="paint" aria-label="Окрас модели"></select>
-          </label>
+          <div class="exhibit-finishes">
+            <label id="paint-picker" class="part-picker paint-picker" hidden>
+              <span data-i18n="paint">Окрас</span>
+              <select
+                data-i18n-aria-label="paintLabel"
+                id="paint"
+                aria-label="Окрас модели"
+              ></select>
+            </label>
+            <button type="button" id="ar-entry" class="ar-trigger" data-ar-open hidden>
+              <span></span>
+            </button>
+          </div>
           <details id="model-tools" class="model-tools" open hidden>
             <summary data-i18n="cameraTools">Ракурсы и механизмы</summary>
             <div class="inspection-body">
@@ -337,20 +347,12 @@
                 <use href="#i-download" /></svg
             ></a>
           </div>
-          <div class="quick-option" id="ar-option" hidden>
-            <a
-              data-i18n-aria-label="arLabel"
-              id="quick-look"
-              rel="ar"
-              aria-label="Посмотреть Буран в своём пространстве"
-              aria-describedby="ar-description"
-              ><img src="assets/hero.webp" alt="" width="64" height="32"
-            /></a>
-            <span data-i18n="arNote" id="ar-description"
-              >В своём пространстве · музейный окрас</span
-            >
-          </div>
-          <a data-i18n="usdz" id="usdz-download" class="quick-option" download hidden
+          <a
+            data-i18n="usdz"
+            id="usdz-download"
+            class="quick-option"
+            href="files/Buran.usdz"
+            download
             >Скачать USDZ</a
           >
           <div class="spec-grid">
